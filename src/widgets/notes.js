@@ -6,10 +6,23 @@ const KEY = 'desktopku.notes.v1';
 const MAX_CHARS = 90;
 const COLORS = ['#F9E57A', '#F59AC8', '#8FD392', '#C79BE0', '#FFB37A']; // kuning, pink, hijau, ungu, oranye
 
+// Tanggal disimpan sebagai "YYYY-MM-DD" (kosong = tanpa tanggal).
+const toIso = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Tampilkan pendek ala Indonesia, mis. "5 Des 2026".
+function fmtDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 function load() {
   try {
     const list = JSON.parse(localStorage.getItem(KEY));
-    return Array.isArray(list) ? list : [];
+    if (!Array.isArray(list)) return [];
+    // Catatan lama belum punya field `date`: pakai tanggal dibuatnya.
+    for (const n of list) n.date ??= toIso(new Date(n.created ?? n.id));
+    return list;
   } catch {
     return [];
   }
@@ -61,13 +74,22 @@ export function mountNotes(root) {
       text.placeholder = 'Tulis...';
       text.value = n.text;
 
+      const date = document.createElement('div');
+      date.className = `sticky-date${n.date ? '' : ' empty'}`;
+      date.innerHTML = `
+        <button type="button" class="date-label" title="Pilih tanggal"></button>
+        <input type="date" class="date-input" tabindex="-1" />
+        <button type="button" class="date-clear" title="Hapus tanggal">x</button>`;
+      date.querySelector('.date-label').textContent = n.date ? fmtDate(n.date) : '+ TANGGAL';
+      date.querySelector('.date-input').value = n.date;
+
       const tools = document.createElement('div');
       tools.className = 'sticky-tools';
       tools.innerHTML = `
         <button type="button" class="sticky-color" title="Ganti warna"></button>
         <button type="button" class="sticky-del" title="Hapus">x</button>`;
 
-      card.append(pin, text, tools);
+      card.append(pin, text, date, tools);
       board.append(card);
       if (n.id === focusId) text.focus();
     });
@@ -77,7 +99,7 @@ export function mountNotes(root) {
 
   root.querySelector('.notes-add').addEventListener('click', () => {
     const color = notes.length ? (notes[notes.length - 1].color + 1) % COLORS.length : 0;
-    const note = { id: Date.now(), text: '', color };
+    const note = { id: Date.now(), created: Date.now(), date: toIso(new Date()), text: '', color };
     notes.push(note);
     saveNow();
     render(note.id);
@@ -91,9 +113,40 @@ export function mountNotes(root) {
     saveSoon();
   });
 
+  function setDate(card, note, iso) {
+    note.date = iso;
+    saveNow();
+    const box = card.querySelector('.sticky-date');
+    box.classList.toggle('empty', !iso);
+    box.querySelector('.date-label').textContent = iso ? fmtDate(iso) : '+ TANGGAL';
+    box.querySelector('.date-input').value = iso;
+  }
+
+  // Tanggal dipilih dari kalender bawaan
+  board.addEventListener('change', (e) => {
+    if (!e.target.classList.contains('date-input')) return;
+    const note = noteOf(e.target);
+    if (note) setDate(e.target.closest('.sticky'), note, e.target.value);
+  });
+
   board.addEventListener('click', (e) => {
     const note = noteOf(e.target);
     if (!note) return;
+
+    if (e.target.closest('.date-label')) {
+      const input = e.target.closest('.sticky-date').querySelector('.date-input');
+      try {
+        input.showPicker();
+      } catch {
+        input.focus();
+      }
+      return;
+    }
+
+    if (e.target.closest('.date-clear')) {
+      setDate(e.target.closest('.sticky'), note, '');
+      return;
+    }
 
     if (e.target.closest('.sticky-color')) {
       note.color = (note.color + 1) % COLORS.length;
