@@ -1,14 +1,6 @@
 // Sprite kucing pixel original (16x12, menghadap kanan).
-import { C } from '../palette.js';
-
-const PAL = {
-  k: C.plum,       // garis luar
-  o: C.orange,     // bulu
-  s: C.orangeDark, // belang
-  w: C.white,      // dada & moncong
-  p: C.pink,       // hidung
-  e: C.plum,       // mata
-};
+// Huruf = warna dari palet kucing: k garis, o bulu, s belang, w putih, p pink, e mata,
+// c kalung, t liontin/lonceng.
 
 const BODY = [
   '.........k....k.',
@@ -17,8 +9,8 @@ const BODY = [
   'k.......koeooeok',
   '.k......koeooeok',
   '..k.....kowppwok',
-  '..kkkkkkkoowwook',
-  '..koosoosooowwok',
+  '..kkkkkcccowwook',
+  '..koosoosctowwok',
   '..kooooooooowwok',
   '...kkkkkkkkkkkk.',
 ];
@@ -49,13 +41,15 @@ export const FRAMES = {
 export const SPRITE_W = 16;
 export const SPRITE_H = 12;
 
-export function drawCat(ctx, rows, { scale = 4, flip = false, oy = 0 } = {}) {
+export function drawCat(ctx, rows, { palette, scale = 4, flip = false, ox = 0, oy = 0 }) {
+  const x0 = Math.round(ox);
+  const y0 = Math.round(oy);
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const color = PAL[row[x]];
+      const color = palette[row[x]];
       if (!color) continue;
       ctx.fillStyle = color;
-      ctx.fillRect((flip ? SPRITE_W - 1 - x : x) * scale, oy + y * scale, scale, scale);
+      ctx.fillRect(x0 + (flip ? SPRITE_W - 1 - x : x) * scale, y0 + y * scale, scale, scale);
     }
   });
 }

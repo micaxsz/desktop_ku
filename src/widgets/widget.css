@@ -1,0 +1,407 @@
+/* Gaya bersama semua widget rak: kertas krem, garis gelap, font pixel. */
+html[data-view='widget'],
+html[data-view='widget'] body {
+  background: #fce9e2;
+}
+
+.w {
+  --accent: var(--pink);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100vh;
+  padding: 10px 10px 8px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  line-height: 1.5;
+  color: var(--plum);
+  background: #fce9e2;
+  user-select: none;
+}
+
+.w * {
+  box-sizing: border-box;
+}
+
+.w-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.w-tag {
+  padding: 3px 5px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--plum);
+}
+
+.w-count {
+  color: var(--accent);
+}
+
+.w-progress {
+  height: 8px;
+  background: #ead0c7;
+  box-shadow: 0 0 0 2px var(--plum);
+}
+
+.w-progress i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--green) 0 6px, transparent 6px 8px);
+  transition: width 0.3s steps(6);
+}
+
+.w-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px;
+  font: inherit;
+  color: var(--plum);
+  background: #fff6f0;
+  border: 0;
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--plum);
+  user-select: text;
+}
+
+.w-input:focus {
+  box-shadow: 0 0 0 2px var(--plum), 0 0 0 4px var(--accent);
+}
+
+.w-input::placeholder {
+  color: #b39aa4;
+}
+
+.w-btn {
+  padding: 5px 8px;
+  font: inherit;
+  color: var(--plum);
+  background: var(--yellow);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--plum), 2px 2px 0 2px var(--plum);
+  cursor: pointer;
+}
+
+.w-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 2px var(--plum);
+}
+
+.w-btn-ghost {
+  font-size: 7px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+}
+
+.w-btn-ghost:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.w-foot {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 12px;
+}
+
+/* Scrollbar pixel */
+.w ::-webkit-scrollbar {
+  width: 6px;
+}
+.w ::-webkit-scrollbar-thumb {
+  background: var(--accent);
+}
+.w ::-webkit-scrollbar-track {
+  background: #ead0c7;
+}
+
+.w-btn-alt {
+  background: #fff6f0;
+}
+
+/* ---------- Pomodoro ---------- */
+.w-pomo {
+  --accent: var(--purple);
+}
+
+.w-pomo .w-tag {
+  color: #fff6f0;
+}
+
+.pomo-dots {
+  display: flex;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.pomo-dots i {
+  width: 8px;
+  height: 8px;
+  background: #ead0c7;
+  box-shadow: 0 0 0 2px var(--plum);
+}
+
+.pomo-dots i.on {
+  background: var(--pink);
+}
+
+.pomo-modes {
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+}
+
+.pomo-modes button {
+  flex: 1;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 7px;
+  color: var(--plum);
+  background: #fff6f0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--plum);
+  cursor: pointer;
+}
+
+.pomo-modes button.active {
+  color: #fff6f0;
+  background: var(--purple);
+}
+
+.pomo-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.pomo-tomato {
+  width: 48px;
+  height: 44px;
+  image-rendering: pixelated;
+}
+
+.pomo-time {
+  font-size: 28px;
+  line-height: 1;
+  text-shadow: 3px 3px 0 var(--pink);
+}
+
+.w-pomo:not(.running) .pomo-time {
+  opacity: 0.75;
+}
+
+.w-pomo .w-progress i {
+  background: repeating-linear-gradient(90deg, var(--purple) 0 6px, transparent 6px 8px);
+}
+
+.pomo-actions {
+  display: flex;
+  gap: 10px;
+  padding: 2px 4px 4px 2px;
+}
+
+.pomo-actions .w-btn {
+  flex: 1;
+  font-size: 7px;
+}
+
+/* ---------- Catatan (sticky note) ---------- */
+.w-notes {
+  --accent: var(--yellow);
+}
+
+.w-notes .w-head .w-btn {
+  padding: 3px 7px;
+  background: var(--pink);
+  color: #fff6f0;
+}
+
+.notes-board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-auto-rows: 74px;
+  gap: 12px 10px;
+  padding: 8px 6px 6px 4px;
+  overflow-y: auto;
+}
+
+.notes-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin: 0;
+  text-align: center;
+  color: #b39aa4;
+}
+
+.sticky {
+  position: relative;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 2px var(--plum),
+    3px 3px 0 2px rgba(43, 26, 46, 0.25);
+  transform: rotate(var(--tilt));
+}
+
+.sticky:focus-within {
+  transform: rotate(0deg) scale(1.04);
+  z-index: 1;
+}
+
+.sticky-pin {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: var(--pink);
+  box-shadow: 0 0 0 2px var(--plum);
+}
+
+.sticky-text {
+  width: 100%;
+  height: 100%;
+  padding: 8px 6px 4px;
+  font: inherit;
+  font-size: 7px;
+  line-height: 1.6;
+  color: var(--plum);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  user-select: text;
+}
+
+.sticky-text::placeholder {
+  color: rgba(43, 26, 46, 0.4);
+}
+
+.sticky-tools {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+}
+
+.sticky:hover .sticky-tools,
+.sticky:focus-within .sticky-tools {
+  opacity: 1;
+}
+
+.sticky-tools button {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  font: inherit;
+  font-size: 6px;
+  line-height: 11px;
+  color: #fff6f0;
+  border: 0;
+  box-shadow: 0 0 0 1px var(--plum);
+  cursor: pointer;
+}
+
+.sticky-color {
+  /* kotak pelangi kecil = tombol ganti warna */
+  background: linear-gradient(90deg, var(--pink) 0 33%, var(--yellow) 33% 66%, var(--green) 66%);
+}
+
+.sticky-del {
+  background: var(--plum);
+}
+
+.sticky-del.confirm {
+  background: var(--pink);
+}
+
+/* ---------- To-Do ---------- */
+.todo-form {
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+}
+
+.todo-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 4px 2px 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.todo-empty {
+  padding: 10px 0;
+  text-align: center;
+  color: #b39aa4;
+}
+
+.todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 0;
+  border-bottom: 2px dotted #ead0c7;
+}
+
+.todo-check {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 1px;
+  padding: 0;
+  background: #fff6f0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--plum);
+  cursor: pointer;
+}
+
+.todo-item.done .todo-check {
+  background: var(--green);
+  /* tanda centang pixel (5 kotak 2px membentuk ✓) */
+  --ink: linear-gradient(var(--plum), var(--plum));
+  background-image: var(--ink), var(--ink), var(--ink), var(--ink), var(--ink);
+  background-size: 2px 2px;
+  background-position: 1px 5px, 3px 7px, 5px 5px, 7px 3px, 9px 1px;
+  background-repeat: no-repeat;
+}
+
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.todo-item.done .todo-text {
+  color: #b39aa4;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.todo-del {
+  flex: none;
+  padding: 0 2px;
+  font: inherit;
+  color: var(--pink);
+  background: none;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.todo-item:hover .todo-del {
+  opacity: 1;
+}

@@ -13,8 +13,8 @@ use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, FindWindowW, GetSystemMetrics, GetWindowLongW, SendMessageTimeoutW,
-    SetLayeredWindowAttributes, SetParent, SetWindowLongW, SetWindowPos, SystemParametersInfoW,
-    GWL_EXSTYLE, GWL_STYLE, LWA_ALPHA, SMTO_NORMAL, SM_CXSCREEN, SM_CYSCREEN, SM_XVIRTUALSCREEN,
+    SetLayeredWindowAttributes, SetParent, SetWindowLongPtrW, SetWindowLongW, SetWindowPos,
+    SystemParametersInfoW, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE, LWA_ALPHA, SMTO_NORMAL, SM_CXSCREEN, SM_CYSCREEN, SM_XVIRTUALSCREEN,
     SM_YVIRTUALSCREEN, SPIF_UPDATEINIFILE, SPI_GETDESKWALLPAPER, SPI_GETWORKAREA, SPI_SETDESKWALLPAPER,
     SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
     WS_CAPTION, WS_CHILD, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX,
@@ -142,6 +142,17 @@ pub fn make_tool_window(raw: isize) {
     unsafe {
         let ex = (GetWindowLongW(me, GWL_EXSTYLE) as u32 | WS_EX_TOOLWINDOW.0) & !WS_EX_APPWINDOW.0;
         SetWindowLongW(me, GWL_EXSTYLE, ex as i32);
+    }
+}
+
+/// Tempelkan widget ke desktop: pemiliknya dijadikan Progman, sehingga jendela
+/// selalu di atas wallpaper tapi di bawah aplikasi lain, dan tidak ikut hilang saat Win+D.
+pub fn pin_to_desktop(raw: isize) {
+    make_tool_window(raw);
+    if let Ok(progman) = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) } {
+        unsafe {
+            SetWindowLongPtrW(hwnd(raw), GWLP_HWNDPARENT, progman.0 as isize);
+        }
     }
 }
 

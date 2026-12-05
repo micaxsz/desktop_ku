@@ -1,7 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Izin untuk jendela wallpaper dan kucing",
-  "windows": ["wallpaper", "pet"],
-  "permissions": ["core:default", "core:window:allow-set-position"]
+  "description": "Izin untuk wallpaper, widget, dan kucing",
+  "windows": ["wallpaper", "todo", "notes", "pomodoro", "pet-spacy", "pet-kitty"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-cursor-position",
+    "core:window:allow-set-ignore-cursor-events"
+  ]
 }

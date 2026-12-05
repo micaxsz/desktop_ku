@@ -1,6 +1,9 @@
 // Merakit wallpaper: canvas pemandangan + HUD (jam, tanggal, status, kutipan).
+import { emit, listen } from '@tauri-apps/api/event';
 import { createScene } from './scene.js';
 import { STATUS } from './person.js';
+
+const inTauri = '__TAURI_INTERNALS__' in window;
 
 const QUOTES = [
   'Sedikit demi sedikit, lama-lama menjadi bukit.',
@@ -63,7 +66,29 @@ export function mountWallpaper(root) {
         </div>`,
       )
       .join('');
+    announceSlots();
   }
+
+  // Beri tahu widget posisi kotak rak dalam pixel layar fisik.
+  // Wallpaper menutupi layar utama, yang pojok kiri-atasnya selalu (0,0).
+  function announceSlots() {
+    if (!inTauri) return;
+    const { w, h } = scene.size;
+    const kx = (innerWidth / w) * devicePixelRatio;
+    const ky = (innerHeight / h) * devicePixelRatio;
+    const rects = {};
+    for (const s of scene.slots) {
+      rects[s.id] = {
+        x: Math.round(s.x * kx),
+        y: Math.round(s.y * ky),
+        w: Math.round(s.w * kx),
+        h: Math.round(s.h * ky),
+      };
+    }
+    emit('wallpaper-slots', rects);
+  }
+  if (inTauri) listen('wallpaper-slots-request', announceSlots);
+
   addEventListener('resize', fitHud);
   fitHud();
 
@@ -82,11 +107,31 @@ export function mountWallpaper(root) {
     $('.colon').style.visibility = date.getSeconds() % 2 ? 'hidden' : 'visible';
     const tanggal = date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     $('.date').textContent = `${greeting(h)}! ${tanggal}`;
-    $('.status-text').textContent = STATUS[scene.person.action];
+    $('.status-text').textContent = pomoPrefix() + STATUS[scene.person.action];
     $('.quote').textContent = `"${QUOTES[quoteIdx]}"`;
   }
 
   setInterval(() => (quoteIdx = (quoteIdx + 1) % QUOTES.length), 60_000);
+
+  // ---- Sinkron dengan Pomodoro: si orang ikut fokus / istirahat ----
+  let pomo = null;
+  const POMO_LABEL = { focus: 'FOKUS', short: 'ISTIRAHAT', long: 'ISTIRAHAT' };
+
+  function pomoPrefix() {
+    if (!pomo?.running) return '';
+    const s = Math.max(0, Math.ceil((pomo.endAt - Date.now()) / 1000));
+    const mmss = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    return `${POMO_LABEL[pomo.mode]} ${mmss} - `;
+  }
+
+  if (inTauri) {
+    listen('pomodoro-state', ({ payload }) => {
+      pomo = payload;
+      const mode = !payload.running ? 'idle' : payload.mode === 'focus' ? 'focus' : 'break';
+      if (scene.person.mode !== mode) scene.person.setMode(mode);
+    });
+    emit('pomodoro-state-request');
+  }
 
   // Pratinjau: 1/2/3 ganti mode orang, panah kiri/kanan geser jam.
   addEventListener('keydown', (e) => {

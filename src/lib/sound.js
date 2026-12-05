@@ -19,3 +19,6 @@ export function chip(notes, type = 'square', volume = 0.06) {
 }
 
 export const meow = () => chip([[880, 0.06], [1046, 0.05], [698, 0.12]]);
+export const purr = () => chip([[110, 0.07], [98, 0.07], [110, 0.07], [98, 0.09]], 'triangle', 0.1);
+export const chomp = () => chip([[240, 0.04], [180, 0.05]], 'square', 0.04);
+export const happy = () => chip([[660, 0.07], [880, 0.07], [1320, 0.14]]);

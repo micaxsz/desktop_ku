@@ -5,35 +5,25 @@ html[data-view='pet'] body {
 
 .pet {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 240px;
+  height: 200px;
   font-family: 'Press Start 2P', monospace;
 }
 
 .pet canvas {
   position: absolute;
-  left: 16px;
-  bottom: 0;
-  width: 64px;
-  height: 48px;
+  inset: 0;
+  width: 240px;
+  height: 200px;
   image-rendering: pixelated;
-  cursor: grab;
-}
-
-.pet canvas:active {
-  cursor: grabbing;
+  cursor: pointer;
 }
 
 .bubble {
   position: absolute;
-  left: 50%;
-  top: 4px;
-  max-width: 90px;
-  padding: 4px 5px;
-  transform: translateX(-50%);
+  padding: 4px 6px;
   font-size: 8px;
   line-height: 10px;
-  text-align: center;
   color: var(--plum);
   background: var(--yellow);
   box-shadow: 0 0 0 2px var(--plum);
@@ -44,4 +34,105 @@ html[data-view='pet'] body {
 
 .bubble.show {
   opacity: 1;
+}
+
+/* ---------- menu perawatan ---------- */
+.menu {
+  position: absolute;
+  width: 168px;
+  padding: 20px 8px 6px;
+  font-size: 7px;
+  color: var(--plum);
+  background: #fce9e2;
+  box-shadow:
+    0 0 0 2px var(--plum),
+    4px 4px 0 2px rgba(43, 26, 46, 0.35);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  font: inherit;
+  font-size: 7px;
+  color: #fff6f0;
+  background: var(--pink);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--plum);
+  cursor: pointer;
+}
+
+.menu-title {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--pink);
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.bar {
+  width: 82px;
+  height: 7px;
+  background: #e9cfc6;
+  box-shadow: 0 0 0 1px var(--plum);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  /* garis-garis kotak ala bar game jadul */
+  background: repeating-linear-gradient(90deg, var(--fill) 0 5px, transparent 5px 6px);
+}
+
+.bar[data-stat='kenyang'] { --fill: var(--orange); }
+.bar[data-stat='senang'] { --fill: var(--pink); }
+.bar[data-stat='energi'] { --fill: var(--green); }
+
+.bar.low {
+  animation: low-blink 0.8s steps(1) infinite;
+}
+
+.menu-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.menu-actions button {
+  flex: 1;
+  padding: 5px 0;
+  font: inherit;
+  font-size: 7px;
+  color: var(--plum);
+  background: var(--yellow);
+  border: 0;
+  box-shadow:
+    0 0 0 2px var(--plum),
+    2px 2px 0 2px var(--plum);
+  cursor: pointer;
+}
+
+.menu-actions button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 2px var(--plum);
+}
+
+.menu-actions button[data-act='play'] { background: var(--green); }
+.menu-actions button[data-act='pet'] { background: var(--pink); color: #fff6f0; }
+
+@keyframes low-blink {
+  50% { opacity: 0.4; }
 }
