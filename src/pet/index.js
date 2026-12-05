@@ -535,14 +535,14 @@ export async function mountPet(root, id = 'spacy') {
   });
 
   // Reaksi saat tugas di To-Do dicentang (dua kucing tidak bersamaan persis).
-  function cheer(lines, heartCount, boost) {
+  function cheer(lines, heartCount, boost, ms = 2200) {
     if (activity || cat.state === 'held') return;
     setTimeout(() => {
       if (cat.state === 'sleep') setState('idle', 3000);
       bump(care, 'senang', boost);
       cat.lvy = -4;
       addHearts(heartCount);
-      say(pickOne(lines));
+      say(pickOne(lines), ms);
       refreshBars();
     }, rand(0, 700));
   }
@@ -553,6 +553,13 @@ export async function mountPet(root, id = 'spacy') {
     listen('todo-all-done', () => {
       happy();
       cheer(['Semua beres!', 'Kamu hebat!'], 4, 8);
+    });
+    // Pengingat acara dari widget Kalender (judul dipendekkan supaya muat di balon)
+    listen('calendar-reminder', ({ payload }) => {
+      const title = String(payload?.title ?? '');
+      const short = title.length > 16 ? `${title.slice(0, 15)}~` : title;
+      meow();
+      cheer([`${payload?.time ?? ''} ${short}`], 1, 0, 8000);
     });
     listen('pomodoro-done', ({ payload }) => {
       if (payload?.finished === 'focus') cheer(['Waktunya istirahat!', 'Rehat dulu yuk!'], 3, 5);

@@ -1,6 +1,5 @@
 #[cfg(windows)]
 mod desktop;
-mod gcal;
 
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -145,14 +144,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![
-            work_area,
-            gcal::gcal_status,
-            gcal::gcal_connect,
-            gcal::gcal_disconnect,
-            gcal::gcal_events,
-            gcal::gcal_add_event,
-        ])
+        .invoke_handler(tauri::generate_handler![work_area])
         // Alt+F4 jangan sampai menghancurkan jendela; cukup disembunyikan.
         // Keluar sungguhan lewat menu tray.
         .on_window_event(|window, event| {

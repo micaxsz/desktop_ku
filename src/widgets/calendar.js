@@ -1,50 +1,39 @@
-// Widget Kalender di kotak rak hijau, tersambung ke Google Calendar lewat OAuth.
-// Semua urusan login & token ada di Rust (src-tauri/src/gcal.rs); di sini hanya tampilan.
-import { invoke } from '@tauri-apps/api/core';
+// Widget Kalender di kotak rak hijau. Acara disimpan lokal di laptop (localStorage).
+// 10 menit sebelum acara berjam dimulai, kirim event "calendar-reminder" → kucing mengingatkan.
+import { emit } from '@tauri-apps/api/event';
 import { dockToSlot } from './dock.js';
 import './widget.css';
 
+const KEY = 'desktopku.calendar.v1';
+const REMINDED_KEY = 'desktopku.calendar.reminded';
+const REMIND_BEFORE_MIN = 10;
 const DAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M']; // Senin..Minggu
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
-const SYNC_MS = 10 * 60_000;
-const ERRORS = {
-  NOT_CONNECTED: 'Belum terhubung ke Google.',
-  LOGIN_EXPIRED: 'Login Google kedaluwarsa. Hubungkan ulang ya.',
-};
 
 const inTauri = '__TAURI_INTERNALS__' in window;
 const pad = (n) => String(n).padStart(2, '0');
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const errText = (e) => ERRORS[e] ?? String(e);
-const sameDay = (a, b) => isoDate(a) === isoDate(b);
 
 function parseLocalDate(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 
-// Waktu lokal dalam format RFC 3339 lengkap dengan zona waktu, mis. 2026-12-05T09:00:00+07:00
-function rfc3339(d) {
-  const off = -d.getTimezoneOffset();
-  const sign = off >= 0 ? '+' : '-';
-  const hh = pad(Math.floor(Math.abs(off) / 60));
-  const mm = pad(Math.abs(off) % 60);
-  return `${isoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00${sign}${hh}:${mm}`;
+// Acara: { id, title, date: 'YYYY-MM-DD', allDay, from: 'HH:MM', to: 'HH:MM' }
+const startOf = (ev) => (ev.allDay ? parseLocalDate(ev.date) : new Date(`${ev.date}T${ev.from}`));
+function endOf(ev) {
+  if (!ev.allDay) return new Date(`${ev.date}T${ev.to}`);
+  const d = parseLocalDate(ev.date);
+  d.setDate(d.getDate() + 1);
+  return d;
 }
 
-// Normalisasi acara dari Rust → { title, start: Date, end: Date, allDay }
-function normalize(e) {
-  if (e.all_day) return { title: e.title, start: parseLocalDate(e.start), end: parseLocalDate(e.end), allDay: true };
-  return { title: e.title, start: new Date(e.start), end: new Date(e.end), allDay: false };
-}
-
-// Hari-hari yang tercakup sebuah acara (untuk titik di kalender).
-function* daysOf(ev) {
-  const d = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
-  const last = ev.allDay ? new Date(ev.end.getTime() - 1) : ev.start;
-  while (d <= last) {
-    yield isoDate(d);
-    d.setDate(d.getDate() + 1);
+function loadJson(key, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return v ?? fallback;
+  } catch {
+    return fallback;
   }
 }
 
@@ -64,27 +53,16 @@ export function mountCalendar(root) {
         <div class="cal-side">
           <div class="cal-side-head">
             <span class="cal-side-title">AGENDA</span>
-            <button type="button" class="w-btn cal-add" title="Tambah acara" hidden>+</button>
+            <button type="button" class="w-btn cal-add" title="Tambah acara">+</button>
           </div>
           <ul class="cal-list"></ul>
-          <div class="cal-status"></div>
         </div>
       </div>
-      <form class="cal-panel cal-connect" hidden autocomplete="off">
-        <b>HUBUNGKAN GOOGLE</b>
-        <label>Client ID<input class="w-input" name="clientId" spellcheck="false" /></label>
-        <label>Client Secret<input class="w-input" name="clientSecret" type="password" spellcheck="false" /></label>
-        <small>Login Google akan terbuka di browser. Data login disimpan di Windows Credential Manager.</small>
-        <div class="cal-panel-actions">
-          <button type="submit" class="w-btn">HUBUNGKAN</button>
-          <button type="button" class="w-btn w-btn-alt cal-cancel">BATAL</button>
-        </div>
-      </form>
       <form class="cal-panel cal-new" hidden autocomplete="off">
         <b>ACARA BARU</b>
-        <label>Judul<input class="w-input" name="title" maxlength="100" /></label>
+        <label>Judul<input class="w-input" name="title" maxlength="60" required /></label>
         <div class="cal-row">
-          <label>Tanggal<input class="w-input" name="date" type="date" /></label>
+          <label>Tanggal<input class="w-input" name="date" type="date" required /></label>
           <label class="cal-check"><input type="checkbox" name="allDay" /> Seharian</label>
         </div>
         <div class="cal-row cal-times">
@@ -99,21 +77,21 @@ export function mountCalendar(root) {
     </section>`;
 
   const $ = (s) => root.querySelector(s);
-  const connectForm = $('.cal-connect');
-  const newForm = $('.cal-new');
+  const form = $('.cal-new');
 
-  const today = new Date();
-  let view = new Date(today.getFullYear(), today.getMonth(), 1);
+  let events = loadJson(KEY, []);
+  const today = () => new Date();
+  let view = new Date(today().getFullYear(), today().getMonth(), 1);
   let selected = null; // 'YYYY-MM-DD' atau null (= agenda mendatang)
-  let events = [];
-  let connected = false;
-  let lastSync = null;
-  let statusMsg = '';
+
+  const save = () => localStorage.setItem(KEY, JSON.stringify(events));
+  const sorted = () => [...events].sort((a, b) => startOf(a) - startOf(b));
 
   // ---------- tampilan ----------
   function renderGrid() {
     $('.cal-month').textContent = `${MONTHS[view.getMonth()]} ${view.getFullYear()}`;
-    const marked = new Set(events.flatMap((ev) => [...daysOf(ev)]));
+    const marked = new Set(events.map((ev) => ev.date));
+    const todayIso = isoDate(today());
     const offset = (view.getDay() + 6) % 7; // Senin = kolom pertama
     const start = new Date(view.getFullYear(), view.getMonth(), 1 - offset);
 
@@ -124,7 +102,7 @@ export function mountCalendar(root) {
       const cls = [
         'cal-day',
         d.getMonth() !== view.getMonth() && 'other',
-        sameDay(d, today) && 'today',
+        iso === todayIso && 'today',
         iso === selected && 'selected',
         marked.has(iso) && 'has',
         i % 7 === 6 && 'sun',
@@ -139,32 +117,23 @@ export function mountCalendar(root) {
   function renderList() {
     const list = $('.cal-list');
     list.replaceChildren();
-    $('.cal-add').hidden = !connected;
-
-    if (!connected) {
-      const li = document.createElement('li');
-      li.className = 'cal-empty';
-      li.innerHTML = '<button type="button" class="w-btn cal-open-connect">HUBUNGKAN GOOGLE</button>';
-      list.append(li);
-      return;
-    }
 
     let shown;
     if (selected) {
       $('.cal-side-title').textContent = parseLocalDate(selected)
         .toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
         .toUpperCase();
-      shown = events.filter((ev) => [...daysOf(ev)].includes(selected));
+      shown = sorted().filter((ev) => ev.date === selected);
     } else {
       $('.cal-side-title').textContent = 'AGENDA';
-      const now = new Date();
-      shown = events.filter((ev) => ev.end > now).slice(0, 20);
+      const now = today();
+      shown = sorted().filter((ev) => endOf(ev) > now);
     }
 
     if (!shown.length) {
       const li = document.createElement('li');
       li.className = 'cal-empty';
-      li.textContent = selected ? 'Tidak ada acara.' : 'Belum ada agenda.';
+      li.textContent = selected ? 'Tidak ada acara.' : 'Belum ada agenda. Klik +';
       list.append(li);
       return;
     }
@@ -172,179 +141,138 @@ export function mountCalendar(root) {
     for (const ev of shown) {
       const li = document.createElement('li');
       li.className = 'cal-item';
+      li.dataset.id = ev.id;
+
       const when = document.createElement('span');
       when.className = 'cal-when';
-      const day = ev.start.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-      const time = ev.allDay ? 'Seharian' : `${pad(ev.start.getHours())}:${pad(ev.start.getMinutes())}`;
+      const day = parseLocalDate(ev.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+      const time = ev.allDay ? 'Seharian' : `${ev.from}-${ev.to}`;
       when.textContent = selected ? time : `${day} - ${time}`;
+
       const title = document.createElement('span');
       title.className = 'cal-title';
       title.textContent = ev.title; // textContent: aman dari HTML
-      li.append(when, title);
-      list.append(li);
-    }
-  }
 
-  function renderStatus() {
-    const el = $('.cal-status');
-    el.replaceChildren();
-    const text = document.createElement('span');
-    text.textContent = statusMsg || (lastSync ? `Sinkron ${pad(lastSync.getHours())}:${pad(lastSync.getMinutes())}` : '');
-    el.append(text);
-    if (connected) {
-      const off = document.createElement('button');
-      off.type = 'button';
-      off.className = 'cal-disconnect';
-      off.textContent = 'PUTUSKAN';
-      el.append(off);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'cal-del';
+      del.title = 'Hapus acara';
+      del.textContent = 'x';
+
+      li.append(when, title, del);
+      list.append(li);
     }
   }
 
   function render() {
     renderGrid();
     renderList();
-    renderStatus();
   }
 
-  // ---------- data ----------
-  async function sync() {
-    if (!inTauri || !connected) return render();
-    const from = new Date(view.getFullYear(), view.getMonth() - 1, 1);
-    const later = new Date(today.getFullYear(), today.getMonth() + 2, 1);
-    const viewEnd = new Date(view.getFullYear(), view.getMonth() + 2, 1);
-    const to = viewEnd > later ? viewEnd : later;
-    try {
-      const raw = await invoke('gcal_events', { timeMin: from.toISOString(), timeMax: to.toISOString() });
-      events = raw.map(normalize).sort((a, b) => a.start - b.start);
-      lastSync = new Date();
-      statusMsg = '';
-    } catch (e) {
-      statusMsg = errText(e);
-      if (e === 'NOT_CONNECTED' || e === 'LOGIN_EXPIRED') connected = false;
-    }
-    render();
-  }
-
-  async function init() {
-    if (inTauri) {
-      try {
-        connected = (await invoke('gcal_status')).connected;
-      } catch {
-        connected = false;
-      }
-    }
-    await sync();
-  }
-
-  // ---------- panel ----------
-  function openPanel(form) {
-    connectForm.hidden = form !== connectForm;
-    newForm.hidden = form !== newForm;
-    form.querySelector('input')?.focus();
-  }
-
-  function closePanels() {
-    connectForm.hidden = true;
-    newForm.hidden = true;
-  }
-
+  // ---------- tambah acara ----------
   function toggleTimes() {
-    $('.cal-times').hidden = newForm.allDay.checked;
+    $('.cal-times').hidden = form.allDay.checked;
   }
 
-  connectForm.addEventListener('submit', async (e) => {
+  function openForm() {
+    form.reset();
+    form.date.value = selected ?? isoDate(today());
+    toggleTimes();
+    form.hidden = false;
+    form.title.focus();
+  }
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const btn = connectForm.querySelector('[type=submit]');
-    btn.disabled = true;
-    statusMsg = 'Menunggu login di browser...';
-    renderStatus();
-    try {
-      await invoke('gcal_connect', {
-        clientId: connectForm.clientId.value,
-        clientSecret: connectForm.clientSecret.value,
-      });
-      connectForm.reset(); // jangan biarkan kredensial tertinggal di form
-      connected = true;
-      statusMsg = '';
-      closePanels();
-      await sync();
-    } catch (err) {
-      statusMsg = errText(err);
-      renderStatus();
-    } finally {
-      btn.disabled = false;
+    const title = form.title.value.trim();
+    if (!title) return;
+    let from = form.from.value || '09:00';
+    let to = form.to.value || '10:00';
+    if (to <= from) {
+      // Selesai minimal 1 jam setelah mulai (maks. 23:59)
+      const [h, m] = from.split(':').map(Number);
+      to = h >= 23 ? '23:59' : `${pad(h + 1)}:${pad(m)}`;
     }
+    events.push({ id: Date.now(), title, date: form.date.value, allDay: form.allDay.checked, from, to });
+    save();
+    form.hidden = true;
+    selected = form.date.value;
+    const d = parseLocalDate(selected);
+    view = new Date(d.getFullYear(), d.getMonth(), 1);
+    render();
   });
 
-  newForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = newForm;
-    const date = f.date.value || isoDate(today);
-    let start;
-    let end;
-    if (f.allDay.checked) {
-      const next = parseLocalDate(date);
-      next.setDate(next.getDate() + 1);
-      start = date;
-      end = isoDate(next); // tanggal selesai di Google bersifat eksklusif
-    } else {
-      const s = new Date(`${date}T${f.from.value || '09:00'}`);
-      let t = new Date(`${date}T${f.to.value || '10:00'}`);
-      if (t <= s) t = new Date(s.getTime() + 60 * 60_000);
-      start = rfc3339(s);
-      end = rfc3339(t);
-    }
-    const btn = f.querySelector('[type=submit]');
-    btn.disabled = true;
-    try {
-      await invoke('gcal_add_event', { title: f.title.value, allDay: f.allDay.checked, start, end });
-      f.title.value = '';
-      closePanels();
-      await sync();
-    } catch (err) {
-      statusMsg = errText(err);
-      renderStatus();
-    } finally {
-      btn.disabled = false;
-    }
-  });
+  form.allDay.addEventListener('change', toggleTimes);
+  $('.cal-cancel').addEventListener('click', () => (form.hidden = true));
 
-  newForm.allDay.addEventListener('change', toggleTimes);
-  root.querySelectorAll('.cal-cancel').forEach((b) => b.addEventListener('click', closePanels));
+  // ---------- klik ----------
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('.cal-add')) return openForm();
 
-  root.addEventListener('click', async (e) => {
-    if (e.target.closest('.cal-open-connect')) return openPanel(connectForm);
-    if (e.target.closest('.cal-add')) {
-      newForm.date.value = selected ?? isoDate(today);
-      toggleTimes();
-      return openPanel(newForm);
-    }
-    if (e.target.closest('.cal-disconnect')) {
-      await invoke('gcal_disconnect').catch(() => {});
-      connected = false;
-      events = [];
-      lastSync = null;
-      statusMsg = 'Terputus dari Google.';
+    const del = e.target.closest('.cal-del');
+    if (del) {
+      const id = del.closest('.cal-item').dataset.id;
+      events = events.filter((ev) => String(ev.id) !== id);
+      save();
       return render();
     }
+
     const day = e.target.closest('.cal-day');
     if (day) {
       selected = selected === day.dataset.date ? null : day.dataset.date;
-      return render();
+      render();
     }
   });
 
   $('.cal-prev').addEventListener('click', () => {
     view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
-    sync();
+    render();
   });
   $('.cal-next').addEventListener('click', () => {
     view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
-    sync();
+    render();
   });
 
-  setInterval(sync, SYNC_MS);
+  // ---------- pengingat lewat kucing ----------
+  function checkReminders() {
+    if (!inTauri) return;
+    const now = Date.now();
+    const reminded = new Set(loadJson(REMINDED_KEY, []));
+    let changed = false;
+    for (const ev of events) {
+      if (ev.allDay || reminded.has(ev.id)) continue;
+      const diff = startOf(ev).getTime() - now;
+      if (diff <= REMIND_BEFORE_MIN * 60_000 && diff > -60_000) {
+        emit('calendar-reminder', { title: ev.title, time: ev.from }).catch(() => {});
+        reminded.add(ev.id);
+        changed = true;
+      }
+    }
+    if (changed) {
+      // Simpan hanya id acara yang masih ada
+      const alive = new Set(events.map((ev) => ev.id));
+      localStorage.setItem(REMINDED_KEY, JSON.stringify([...reminded].filter((id) => alive.has(id))));
+    }
+  }
+
+  // Ganti hari (lewat tengah malam) → segarkan tampilan
+  let lastDay = isoDate(today());
+  setInterval(() => {
+    checkReminders();
+    if (isoDate(today()) !== lastDay) {
+      lastDay = isoDate(today());
+      render();
+    }
+  }, 30_000);
+
+  addEventListener('storage', (e) => {
+    if (e.key === KEY) {
+      events = loadJson(KEY, []);
+      render();
+    }
+  });
+
   render();
-  init();
+  checkReminders();
   dockToSlot('calendar');
 }
