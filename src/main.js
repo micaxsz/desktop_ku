@@ -18,6 +18,9 @@ if (view.startsWith('pet-')) {
 } else if (view === 'todo') {
   document.documentElement.dataset.view = 'widget';
   import('./widgets/todo.js').then((m) => m.mountTodo(root));
+} else if (view === 'calendar') {
+  document.documentElement.dataset.view = 'widget';
+  import('./widgets/calendar.js').then((m) => m.mountCalendar(root));
 } else if (view === 'notes') {
   document.documentElement.dataset.view = 'widget';
   import('./widgets/notes.js').then((m) => m.mountNotes(root));

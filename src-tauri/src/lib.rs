@@ -1,5 +1,6 @@
 #[cfg(windows)]
 mod desktop;
+mod gcal;
 
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -74,7 +75,7 @@ fn show_pets(app: &AppHandle) {
 
 /// Widget di rak wallpaper. Jendelanya menampilkan diri sendiri setelah
 /// tahu posisi kotak raknya (lihat src/widgets/dock.js).
-const WIDGETS: [&str; 3] = ["todo", "notes", "pomodoro"];
+const WIDGETS: [&str; 4] = ["todo", "calendar", "notes", "pomodoro"];
 
 fn pin_widgets(app: &AppHandle) {
     for label in WIDGETS {
@@ -144,7 +145,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![work_area])
+        .invoke_handler(tauri::generate_handler![
+            work_area,
+            gcal::gcal_status,
+            gcal::gcal_connect,
+            gcal::gcal_disconnect,
+            gcal::gcal_events,
+            gcal::gcal_add_event,
+        ])
         // Alt+F4 jangan sampai menghancurkan jendela; cukup disembunyikan.
         // Keluar sungguhan lewat menu tray.
         .on_window_event(|window, event| {

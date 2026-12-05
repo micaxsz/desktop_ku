@@ -36,6 +36,18 @@
         "visible": false
       },
       {
+        "label": "calendar",
+        "title": "Desktop Ku - Kalender",
+        "width": 320,
+        "height": 240,
+        "decorations": false,
+        "resizable": false,
+        "skipTaskbar": true,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      },
+      {
         "label": "notes",
         "title": "Desktop Ku - Catatan",
         "width": 320,

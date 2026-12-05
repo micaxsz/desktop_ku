@@ -15,6 +15,13 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Google Calendar (OAuth + REST API)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+keyring = { version = "3", features = ["windows-native"] }
+rand = "0.8"
+sha2 = "0.10"
+base64 = "0.22"
+url = "2"
 
 # Versi disamakan dengan yang dipakai Tauri (lihat Cargo.lock) supaya tidak dobel compile.
 [target.'cfg(windows)'.dependencies]

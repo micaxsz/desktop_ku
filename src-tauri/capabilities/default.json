@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Izin untuk wallpaper, widget, dan kucing",
-  "windows": ["wallpaper", "todo", "notes", "pomodoro", "pet-spacy", "pet-kitty"],
+  "windows": ["wallpaper", "todo", "calendar", "notes", "pomodoro", "pet-spacy", "pet-kitty"],
   "permissions": [
     "core:default",
     "core:window:allow-show",
