@@ -12,11 +12,30 @@
   "app": {
     "windows": [
       {
-        "label": "main",
-        "title": "Desktop Ku",
-        "width": 640,
-        "height": 400,
-        "center": true
+        "label": "wallpaper",
+        "title": "Desktop Ku Wallpaper",
+        "width": 1280,
+        "height": 720,
+        "decorations": false,
+        "resizable": false,
+        "skipTaskbar": true,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "pet",
+        "title": "Desktop Ku Kucing",
+        "width": 96,
+        "height": 96,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": true,
+        "shadow": false,
+        "focus": false,
+        "visible": false
       }
     ],
     "security": {

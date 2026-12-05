@@ -1,0 +1,47 @@
+html[data-view='pet'],
+html[data-view='pet'] body {
+  background: transparent;
+}
+
+.pet {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  font-family: 'Press Start 2P', monospace;
+}
+
+.pet canvas {
+  position: absolute;
+  left: 16px;
+  bottom: 0;
+  width: 64px;
+  height: 48px;
+  image-rendering: pixelated;
+  cursor: grab;
+}
+
+.pet canvas:active {
+  cursor: grabbing;
+}
+
+.bubble {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  max-width: 90px;
+  padding: 4px 5px;
+  transform: translateX(-50%);
+  font-size: 8px;
+  line-height: 10px;
+  text-align: center;
+  color: var(--plum);
+  background: var(--yellow);
+  box-shadow: 0 0 0 2px var(--plum);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bubble.show {
+  opacity: 1;
+}
